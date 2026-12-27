@@ -175,7 +175,18 @@ function AssistantAnswer({ message, onNavigate }: { message: Extract<Message, { 
 /* Dialog                                                              */
 /* ------------------------------------------------------------------ */
 
-export default function AssistantDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+/** Something to send as soon as the dialog is open (from the hero terminal): a pre-written suggestion or a typed question. */
+export type AssistantRequest = { id: number; suggestion?: string; question?: string };
+
+export default function AssistantDialog({
+  open,
+  onClose,
+  request = null,
+}: {
+  open: boolean;
+  onClose: () => void;
+  request?: AssistantRequest | null;
+}) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -262,6 +273,23 @@ export default function AssistantDialog({ open, onClose }: { open: boolean; onCl
     },
     [session],
   );
+
+  // Send a quick prompt chosen outside the dialog, exactly once per request.
+  const handledRequest = useRef<number | null>(null);
+  useEffect(() => {
+    if (!open || !request || handledRequest.current === request.id) return;
+    const suggestion = request.suggestion ? SUGGESTIONS.find((s) => s.id === request.suggestion) : undefined;
+    // Typed questions get exactly the same normalisation and length limit as the dialog's own field.
+    const question = request.question?.replace(/\s+/g, " ").trim() ?? "";
+    if (!suggestion && (!question || question.length > MAX_QUESTION)) return;
+    // Next frame: the dialog is shown first, and the send never runs inside the effect itself.
+    const frame = requestAnimationFrame(() => {
+      handledRequest.current = request.id;
+      if (suggestion) void send({ suggestion: suggestion.id }, suggestion.label);
+      else void send({ question }, question);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [open, request, send]);
 
   const submit = (e?: React.FormEvent) => {
     e?.preventDefault();
