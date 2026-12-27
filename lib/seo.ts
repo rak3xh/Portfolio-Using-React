@@ -11,16 +11,19 @@ export function pageMetadata({
   description,
   path,
   type = "website",
+  image: imagePath = "/opengraph-image",
 }: {
   title?: string;
   description: string;
   path: string;
   type?: "website" | "article" | "profile";
+  /** Share image route; defaults to the site-wide card. */
+  image?: string;
 }): Metadata {
   const fullTitle = title ? `${title} — ${site.name}` : `${site.name} — ${site.role}`;
-  // Default share image. Routes with their own opengraph-image file override it
-  // (file-based metadata takes precedence over config-based metadata).
-  const image = { url: "/opengraph-image", width: 1200, height: 630, alt: `${site.name}, ${site.role}` };
+  // Config-based images take precedence over a route's opengraph-image file,
+  // so pages with their own card must pass its path explicitly.
+  const image = { url: imagePath, width: 1200, height: 630, alt: title ? `${title}, ${site.name}` : `${site.name}, ${site.role}` };
   return {
     ...(title ? { title } : {}),
     description,

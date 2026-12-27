@@ -25,6 +25,7 @@ export async function generateMetadata({ params }: PageProps<"/work/[slug]">): P
     description: project.summary,
     path: `/work/${project.slug}`,
     type: "article",
+    image: `/work/${project.slug}/opengraph-image`,
   });
 }
 
