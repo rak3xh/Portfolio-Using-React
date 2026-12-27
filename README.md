@@ -34,7 +34,7 @@ scripts/
 
 ## Development
 
-Requires Node.js 20.9 or newer.
+Requires Node.js 24 LTS (see `.nvmrc`).
 
 ```bash
 npm install
@@ -43,6 +43,8 @@ npm run build        # production build
 npm run start        # serve the production build
 npm run lint
 npm run typecheck
+npm test             # offline unit + adversarial tests for RAK3XH AI (mocked, no quota)
+npm run test:ui      # browser tests for the assistant UI (needs a running build, see below)
 npm run verify:confidential   # run after `npm run build`, before every deploy
 ```
 
@@ -53,6 +55,29 @@ All copy lives in `content/`. Case studies should only describe behaviour that c
 ## Confidentiality check
 
 `npm run verify:confidential` scans every project file and the build output for prohibited names. The only exemption is the approved résumé PDF, matched by its exact path and SHA-256 hash. If the résumé is replaced, its new hash must be approved and updated in `scripts/verify-confidential.mjs`. Never copy text from the résumé PDF into site content or metadata.
+
+It also fails on résumé-only details, on credential-shaped strings (outside the git-ignored `.env*` / `.dev.vars*` files), and if the AI knowledge sources (`content/ai`, `lib/ai`) reference the résumé PDF.
+
+## RAK3XH AI
+
+A portfolio assistant restricted to public portfolio facts. Zero API cost by design:
+
+- **Provider:** Groq free plan only (`openai/gpt-oss-120b` by default; allowlist in `lib/ai/config.ts`). No paid provider, no fallback, no tools.
+- **Endpoint:** `POST /api/ai` with `{ question }`, `{ suggestion }` (pre-written, no model call) and an optional signed `session`. Logic lives in `lib/ai/handler.ts`.
+- **Knowledge:** built only from selected public fields of `content/` (`lib/ai/knowledge.ts`), never from the résumé PDF or the repository. Assume the system prompt is discoverable; it contains no secrets.
+- **Safety:** every complete answer is validated before it is returned (`lib/ai/guard.ts`); links come only from `content/ai/links.ts`.
+- **Limits:** shared per-IP, per-session and global limits in a Cloudflare Durable Object (`cloudflare/limiter`, see its README). If the limiter is unreachable, the assistant fails closed.
+- **Kill switches:** `AI_ENABLED` (Vercel) and `LIMITER_ENABLED` (Worker variable).
+- **Configuration:** see `.env.example`. All variables are server-only.
+- **Interface:** `components/ai/` holds the launcher (bottom right, also Ctrl/⌘ K) and the lazily loaded dialog. It shows answers only after the server has validated the complete response, then reveals them word by word (skipped under reduced motion). The launcher is rendered only when `AI_ENABLED=true` at build time.
+
+Browser tests run in a real Chrome against a production build and intercept every `/api/ai` call, so they never reach Groq or the limiter:
+
+```bash
+AI_ENABLED=true NEXT_DIST_DIR=.next-verify npx next build
+AI_ENABLED=true NEXT_DIST_DIR=.next-verify npx next start -p 3200
+BASE_URL=http://localhost:3200 npm run test:ui   # CHROME_PATH=... if Chrome is not in a standard location
+```
 
 ## License
 

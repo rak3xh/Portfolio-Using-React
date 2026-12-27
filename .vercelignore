@@ -1,0 +1,2 @@
+# The Cloudflare limiter Worker is deployed separately with wrangler.
+cloudflare/

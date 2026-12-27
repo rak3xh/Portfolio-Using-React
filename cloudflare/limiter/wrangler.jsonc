@@ -1,0 +1,31 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // RAK3XH AI rate limiter. Workers Free plan only: never add a payment
+  // method or upgrade to Workers Paid for this account.
+  "name": "rak3xh-ai-limiter",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-27",
+  "workers_dev": true,
+  "preview_urls": false,
+
+  "durable_objects": {
+    "bindings": [{ "name": "LIMITER", "class_name": "RateLimiter" }]
+  },
+  // SQLite-backed Durable Objects are the only kind available on Workers Free.
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["RateLimiter"] }],
+
+  // Non-secret configuration. LIMITER_SECRET is a secret:
+  //   npx wrangler secret put LIMITER_SECRET
+  // These numbers must stay in step with lib/ai/budget.ts (a unit test checks).
+  "vars": {
+    "LIMITER_ENABLED": "true",
+    "IP_REQUESTS_PER_10_MIN": "5",
+    "IP_REQUESTS_PER_DAY": "20",
+    "SESSION_REQUESTS_TOTAL": "15",
+    "GLOBAL_REQUESTS_PER_MINUTE": "8",
+    "GLOBAL_TOKENS_PER_MINUTE": "6400",
+    "GLOBAL_REQUESTS_PER_DAY": "35",
+    "GLOBAL_TOKENS_PER_DAY": "160000",
+    "MAX_TOKENS_PER_REQUEST": "4500"
+  }
+}

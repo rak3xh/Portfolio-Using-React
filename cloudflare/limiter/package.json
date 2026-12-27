@@ -1,0 +1,17 @@
+{
+  "name": "rak3xh-ai-limiter",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Cloudflare Worker + SQLite Durable Object rate limiter for RAK3XH AI (Workers Free plan).",
+  "scripts": {
+    "dev": "wrangler dev --local --port 8799",
+    "types": "wrangler types --env-interface CloudflareBindings",
+    "typecheck": "tsc --noEmit",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3",
+    "wrangler": "4.177.0"
+  }
+}
