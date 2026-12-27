@@ -12,7 +12,10 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "verify:confidential": "node scripts/verify-confidential.mjs"
+    "verify:confidential": "node scripts/verify-confidential.mjs",
+    "test": "node --import ./tests/setup/register.mjs --test \"tests/ai/**/*.test.ts\"",
+    "test:limiter": "node --import ./tests/setup/register.mjs tests/limiter/worker.integration.ts",
+    "test:ui": "node --import ./tests/setup/register.mjs --test --test-concurrency=1 tests/ui/assistant.browser.ts"
   },
   "dependencies": {
     "next": "^16.5.3",
@@ -26,6 +29,7 @@
     "@types/react-dom": "^19.3.0",
     "eslint": "^9.39.5",
     "eslint-config-next": "^16.5.3",
+    "playwright-core": "1.66.1",
     "tailwindcss": "^4.3.5",
     "typescript": "^5.9.3"
   }

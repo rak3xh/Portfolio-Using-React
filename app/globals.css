@@ -500,3 +500,151 @@
     display: none;
   }
 }
+
+/* ------------------------------------------------------------------ */
+/* RAK3XH AI ("signal lock")                                           */
+/* ------------------------------------------------------------------ */
+
+.ai-dialog {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  overflow: hidden;
+}
+.ai-dialog:not([open]) {
+  display: none;
+}
+.ai-dialog::backdrop {
+  background: rgb(4 6 9 / 0.6);
+  backdrop-filter: blur(6px);
+}
+.ai-scroll-lock,
+.ai-scroll-lock body {
+  overflow: hidden;
+}
+
+.ai-signal {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 14px;
+}
+.ai-signal > span {
+  width: 3px;
+  height: 45%;
+  border-radius: 1px;
+  background: currentColor;
+}
+.ai-signal > span:nth-child(2) {
+  height: 70%;
+}
+.ai-signal > span:nth-child(3) {
+  height: 100%;
+}
+.ai-signal > span:nth-child(4) {
+  height: 60%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ai-dialog[open]::backdrop {
+    animation: ai-backdrop 0.35s ease-out both;
+  }
+  @keyframes ai-backdrop {
+    from {
+      opacity: 0;
+    }
+  }
+
+  /* The panel locks in from the right while the grid and glow settle. */
+  .ai-dialog[open] .ai-panel {
+    animation: ai-panel-in 0.6s var(--ease-out-expo) both;
+  }
+  @keyframes ai-panel-in {
+    from {
+      opacity: 0;
+      transform: translate3d(28px, 0, 0);
+    }
+  }
+  .ai-dialog[open] .ai-glow {
+    animation: ai-glow-in 1.4s var(--ease-out-expo) 0.1s both;
+  }
+  @keyframes ai-glow-in {
+    from {
+      opacity: 0;
+      transform: scale(0.6);
+    }
+  }
+  .ai-dialog[open] .ai-lock {
+    animation: ai-lock 0.9s var(--ease-out-expo) 0.15s both;
+  }
+  @keyframes ai-lock {
+    from {
+      opacity: 0;
+      letter-spacing: 0.4em;
+      filter: blur(4px);
+    }
+  }
+  .ai-dialog[open] .ai-intro > * {
+    animation: fade-up 0.7s var(--ease-out-expo) both;
+  }
+  .ai-dialog[open] .ai-intro > :nth-child(2) {
+    animation-delay: 80ms;
+  }
+  .ai-dialog[open] .ai-intro > :nth-child(3) {
+    animation-delay: 140ms;
+  }
+
+  .ai-fade {
+    animation: fade-up 0.6s var(--ease-out-expo) both;
+  }
+
+  /* Word-by-word reveal of an already validated answer. */
+  .ai-word {
+    display: inline-block;
+    animation: ai-word 0.5s var(--ease-out-expo) both;
+  }
+  @keyframes ai-word {
+    from {
+      opacity: 0;
+      transform: translate3d(0, 0.35em, 0);
+      filter: blur(3px);
+    }
+  }
+
+  .ai-signal > span {
+    animation: ai-bar 0.9s ease-in-out infinite;
+  }
+  .ai-signal > span:nth-child(2) {
+    animation-delay: 0.12s;
+  }
+  .ai-signal > span:nth-child(3) {
+    animation-delay: 0.24s;
+  }
+  .ai-signal > span:nth-child(4) {
+    animation-delay: 0.36s;
+  }
+  @keyframes ai-bar {
+    0%,
+    100% {
+      transform: scaleY(0.45);
+    }
+    50% {
+      transform: scaleY(1);
+    }
+  }
+  .ai-signal > span {
+    transform-origin: bottom;
+  }
+
+  .ai-launcher {
+    animation: fade-up 0.8s var(--ease-out-expo) 0.9s both;
+  }
+}

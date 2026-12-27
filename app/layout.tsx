@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, Geist, Geist_Mono } from "next/font/google";
+import { AssistantLauncher } from "@/components/ai/assistant-launcher";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { RevealObserver } from "@/components/reveal-observer";
@@ -86,6 +87,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <SiteFooter />
         <RevealObserver />
         <Spotlight />
+        {/* RAK3XH AI is shown only where the server side is switched on (AI_ENABLED, a non-secret flag). */}
+        {process.env.AI_ENABLED === "true" ? <AssistantLauncher /> : null}
       </body>
     </html>
   );

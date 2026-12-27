@@ -35,3 +35,9 @@ next-env.d.ts
 
 # original, unoptimised photo uploads (never published)
 /assets/source/
+
+# cloudflare limiter worker: local secrets, local state, generated types
+.dev.vars*
+.wrangler/
+/cloudflare/limiter/worker-configuration.d.ts
+/cloudflare/limiter/node_modules/

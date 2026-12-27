@@ -1,0 +1,5 @@
+# The Cloudflare limiter Worker is deployed separately with wrangler.
+cloudflare/
+# Tests run locally / in CI, never in the Vercel build. Some import the Worker
+# source above, so uploading them without it would fail Next's type check.
+tests/
