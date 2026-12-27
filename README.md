@@ -1,88 +1,59 @@
-<h1 align="center">
-  Portfolio Website <br/>
-  <p align="center">
-  <a href="https://rak3xh-portfolio.vercel.app/" target="_blank"><img src="https://static.vecteezy.com/system/resources/previews/021/971/593/non_2x/click-cursor-icon-with-click-here-button-free-png.png"alt="Website"height="40"width="120"></a></p>
-</h1>
+# Rakesh Mondal: Portfolio
 
-<br/>
+Personal portfolio of Rakesh Mondal, Software Engineer (C++, C#, .NET, Windows applications, network test automation).
 
-<div align="center">
+Live: <https://rak3xh-portfolio.vercel.app>
 
+## Stack
 
-[![forthebadge](https://forthebadge.com/images/badges/built-with-love.svg)](https://forthebadge.com) &nbsp;
-[![forthebadge](https://forthebadge.com/images/badges/made-with-javascript.svg)](https://forthebadge.com) &nbsp;
-[![forthebadge](https://forthebadge.com/images/badges/open-source.svg)](https://forthebadge.com) &nbsp;
+- **Next.js 16** (App Router, fully static prerendering) with **React 19** and **TypeScript**
+- **Tailwind CSS 4** with design tokens defined in `app/globals.css`
+- Fonts self-hosted via `next/font`: Instrument Serif, Schibsted Grotesk, JetBrains Mono
+- No animation library: motion is CSS plus a single `IntersectionObserver`, and it respects `prefers-reduced-motion`
+- Deployed on Vercel
 
-</div>
+## Structure
 
----
-
-<h3 align="center">
-    🔹
-    <a href="https://github.com/rak3xh/Portfolio-React/issues">Report Bug</a> &nbsp; &nbsp;
-    🔹
-    <a href="https://github.com/rak3xh/Portfolio-React/issues">Request Feature</a>
-</h3>
-
----
-
-<p align="center"><img  src="https://i.ibb.co/2YW7xmq/Screenshot-2024-01-03-022943.png" alt="screenshot"></p>
-
----
-
-**You can fork this repo to modify and make changes of your own. Please give me proper credit by linking back to [rak3xh](https://github.com/rak3xh/Portfolio-React). Thanks!**
-
----
-
-## Built With :
-
-**This project was built using these technologies.**
-
-- <img src="https://img.shields.io/badge/react-%2361DAFB.svg?&style=for-the-badge&logo=react&logoColor=black" />
-- <img src="https://img.shields.io/badge/node.js-%23339933.svg?&style=for-the-badge&logo=node.js&logoColor=white" />
-- <img src="https://img.shields.io/badge/express-%23000000.svg?&style=for-the-badge&logo=express&logoColor=white" />
-- <img src="https://img.shields.io/badge/css3-%231572B6.svg?&style=for-the-badge&logo=css3&logoColor=white" />
-- <img src="https://img.shields.io/badge/visual%20studio%20code-%23007ACC.svg?&style=for-the-badge&logo=visual%20studio%20code&logoColor=white" />
-- <img src="https://img.shields.io/badge/vercel-%23000000.svg?&style=for-the-badge&logo=vercel&logoColor=white" />
-
-## Features
-
-**📖 Multi-Page Layout**
-
-**🎨 Styled with React-Bootstrap and Css with easy to customize colors**
-
-**📱 Fully Responsive**
-
-## Getting Started
-
-Clone down this repository.
-
-<p>
-
-```bash
-git clone https://github.com/rak3xh/Portfolio-React.git
+```
+app/                 routes, metadata, sitemap, robots, OG image, icon
+  page.tsx           home: hero, introduction, work, experience, skills, achievements, about, contact
+  work/[slug]/       case studies (statically generated)
+  experience/        full experience, education, skills
+  resume/            résumé download
+  not-found.tsx      custom 404
+components/          UI components (client components only where interaction needs them)
+content/
+  site.ts            profile, experience, skills, achievements
+  projects.ts        case-study content, verified against each project's source
+assets/              optimised images processed by next/image
+public/documents/    résumé PDF, served unchanged as supplied
+assets/source/       original, unoptimised photo (not served)
+scripts/
+  verify-confidential.mjs   pre-deploy content check
 ```
 
-</p>
- <p>You will need `node.js` and `git` installed globally on your machine.</p>
+## Development
 
-## 🛠 Installation and Setup Instructions
+Requires Node.js 20.9 or newer.
 
-1. Installation: `npm install`
+```bash
+npm install
+npm run dev          # http://localhost:3000
+npm run build        # production build
+npm run start        # serve the production build
+npm run lint
+npm run typecheck
+npm run verify:confidential   # run after `npm run build`, before every deploy
+```
 
-2. In the project directory, you can run: `npm start`
+## Editing content
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in the browser.
-The page will reload if you make edits.
+All copy lives in `content/`. Case studies should only describe behaviour that can be verified in the linked repository.
 
-## Usage Instructions
+## Confidentiality check
 
-Open the project folder and Navigate to `/src/components/`. <br/>
-You will find all the components used and you can edit your information accordingly.
+`npm run verify:confidential` scans every project file and the build output for prohibited names. The only exemption is the approved résumé PDF, matched by its exact path and SHA-256 hash. If the résumé is replaced, its new hash must be approved and updated in `scripts/verify-confidential.mjs`. Never copy text from the résumé PDF into site content or metadata.
 
-### Show your support
+## License
 
-Give a ⭐ if you like this website!
-
-## HAPPY HACKING!!
+Apache 2.0, see [LICENSE](LICENSE). The written content, résumé and portrait are not covered by the license and may not be reused.
