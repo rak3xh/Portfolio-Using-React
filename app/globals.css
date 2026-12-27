@@ -644,7 +644,617 @@
     transform-origin: bottom;
   }
 
+  /* Ends at the button's own state (no explicit "to"), so a launcher that is
+     hidden behind the hero console stays hidden; "backwards" then hands over
+     to the show/hide transitions. */
   .ai-launcher {
-    animation: fade-up 0.8s var(--ease-out-expo) 0.9s both;
+    animation: ai-launcher-in 0.8s var(--ease-out-expo) 0.9s backwards;
   }
+  /* No pulse while the launcher is hidden behind the hero terminal. */
+  .ai-launcher[data-hidden] .pulse-dot {
+    animation: none;
+  }
+  @keyframes ai-launcher-in {
+    from {
+      opacity: 0;
+      transform: translate3d(0, 14px, 0);
+    }
+  }
+}
+
+/* ================================================================== */
+/* Hero: TRANSMISSION                                                  */
+/*                                                                     */
+/* One timeline (lib/motion/hero-timeline.ts, exposed as --t-* on the  */
+/* hero section). Resting styles below are the final state; the        */
+/* entrance only exists under prefers-reduced-motion: no-preference.   */
+/* Only transform, opacity and clip-path are animated.                 */
+/* ================================================================== */
+
+:root {
+  --ease-out-quint: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out-scan: cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+/* Portrait frame ---------------------------------------------------- */
+.hero-portrait {
+  --px: 0;
+  --py: 0;
+  transition: transform 0.8s var(--ease-out-quint);
+}
+.hero-portrait[data-tilt] {
+  transform: perspective(1100px) rotateX(calc(var(--py) * -2deg)) rotateY(calc(var(--px) * 2.6deg));
+  transition-duration: 0.4s;
+}
+.hero-photo {
+  transition: transform 0.8s var(--ease-out-quint);
+}
+.hero-portrait[data-tilt] .hero-photo {
+  transform: translate3d(calc(var(--px) * -6px), calc(var(--py) * -6px), 0) scale(1.035);
+  transition-duration: 0.4s;
+}
+.hero-veil {
+  position: absolute;
+  inset: 0;
+  background: #0a0c0f;
+  opacity: 0;
+  pointer-events: none;
+}
+.hero-scan {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  background: linear-gradient(to bottom, transparent 70%, rgb(196 240 74 / 0.12) 96%, rgb(230 255 154 / 0.9) 100%);
+}
+.hud-corner {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border: 0 solid rgb(196 240 74 / 0.85);
+  pointer-events: none;
+  transition: translate 0.35s var(--ease-out-quint);
+}
+.hud-tl {
+  top: 10px;
+  left: 10px;
+  border-top-width: 1.5px;
+  border-left-width: 1.5px;
+  --cx: -8px;
+  --cy: -8px;
+}
+.hud-tr {
+  top: 10px;
+  right: 10px;
+  border-top-width: 1.5px;
+  border-right-width: 1.5px;
+  --cx: 8px;
+  --cy: -8px;
+}
+.hud-br {
+  bottom: 10px;
+  right: 10px;
+  border-bottom-width: 1.5px;
+  border-right-width: 1.5px;
+  --cx: 8px;
+  --cy: 8px;
+}
+.hud-bl {
+  bottom: 10px;
+  left: 10px;
+  border-bottom-width: 1.5px;
+  border-left-width: 1.5px;
+  --cx: -8px;
+  --cy: 8px;
+}
+/* Hover: the frame tightens on the subject ("focus lock"). */
+.hero-portrait[data-tilt] .hud-corner {
+  translate: calc(var(--cx) * -0.4) calc(var(--cy) * -0.4);
+}
+
+/* Terminal ---------------------------------------------------------- */
+.ai-shadow {
+  position: absolute;
+  inset: 0;
+  border-radius: 1.35rem;
+  box-shadow:
+    0 40px 80px -36px rgb(5 7 10 / 0.85),
+    0 0 0 1px rgb(0 0 0 / 0.35);
+  pointer-events: none;
+}
+.ai-power-line {
+  position: absolute;
+  inset-inline: 0;
+  top: 50%;
+  z-index: 5;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, #c4f04a 18%, #f1ffc4 50%, #c4f04a 82%, transparent);
+}
+.ai-entry-edge {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent 4%, rgb(196 240 74 / 0.45) 30%, transparent 75%);
+}
+.ai-ambient {
+  position: absolute;
+  top: -7rem;
+  right: -5rem;
+  z-index: -1;
+  width: 20rem;
+  height: 16rem;
+  border-radius: 999px;
+  pointer-events: none;
+  background: radial-gradient(closest-side, rgb(196 240 74 / 0.12), transparent);
+}
+/* Pointer light inside the panel and along its rim (fine pointers only, see the component). */
+.ai-light-clip {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.ai-light {
+  position: absolute;
+  top: -11rem;
+  left: -11rem;
+  width: 22rem;
+  height: 22rem;
+  border-radius: 999px;
+  opacity: 0;
+  background: radial-gradient(closest-side, rgb(196 240 74 / 0.09), transparent);
+  transition: opacity 0.4s ease;
+  will-change: transform;
+}
+.ai-rim {
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  opacity: 0;
+  pointer-events: none;
+  background: radial-gradient(200px circle at var(--lx, 50%) var(--ly, 0), rgb(196 240 74 / 0.6), transparent 70%);
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  transition: opacity 0.4s ease;
+}
+.ai-terminal[data-pointer] .ai-light,
+.ai-terminal[data-pointer] .ai-rim {
+  opacity: 1;
+}
+
+/* Status: dot, signal meter, divider pulse. */
+.ai-meter {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 9px;
+  margin-inline: 1px 2px;
+}
+.ai-meter > span {
+  width: 2px;
+  height: calc(34% + var(--i) * 22%);
+  border-radius: 1px;
+  background: #c4f04a;
+  transform-origin: bottom;
+}
+.ai-divider-track {
+  position: absolute;
+  inset-inline: 0;
+  bottom: -1px;
+  height: 1px;
+  overflow: hidden;
+  pointer-events: none;
+}
+.ai-divider-pulse {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, #c4f04a 50%, transparent);
+}
+
+/* Headline + caret. */
+.ai-headline-mask {
+  overflow: hidden;
+  padding-bottom: 0.06em;
+  margin-bottom: -0.06em;
+}
+.ai-caret-bar {
+  display: inline-block;
+  width: 0.09em;
+  height: 0.9em;
+  margin-left: 0.06em;
+  vertical-align: -0.08em;
+  border-radius: 1px;
+  background: #c4f04a;
+}
+
+/* Questions: rule, hover bar, directional shift, transmit fill. */
+.ai-row-rule {
+  position: absolute;
+  inset-inline: 0.5rem;
+  top: 0;
+  height: 1px;
+  background: rgb(255 255 255 / 0.06);
+  transform-origin: left;
+}
+.ai-q-bar {
+  position: absolute;
+  top: 24%;
+  bottom: 24%;
+  left: 0;
+  width: 2px;
+  border-radius: 2px;
+  background: #c4f04a;
+  transform: scaleY(0);
+  transition: transform 0.22s var(--ease-out-quint);
+}
+.ai-q:hover .ai-q-bar,
+.ai-q:focus-visible .ai-q-bar,
+.ai-q[data-firing] .ai-q-bar {
+  transform: scaleY(1);
+}
+.ai-q-body {
+  transition: transform 0.22s var(--ease-out-quint);
+}
+.ai-q-fill {
+  position: absolute;
+  inset: 0;
+  transform: scaleX(0);
+  transform-origin: left;
+  pointer-events: none;
+  background: linear-gradient(90deg, rgb(196 240 74 / 0.18), rgb(196 240 74 / 0.04));
+}
+.ai-q[data-firing] {
+  color: #fff;
+}
+.ai-q[data-firing] .ai-q-fill {
+  transform: none;
+}
+.ai-input[data-firing] {
+  border-color: rgb(196 240 74 / 0.75);
+}
+
+/* Send key: magnetic offset (inline transform from the component) plus press scale. */
+.ai-magnet {
+  transition:
+    transform 0.35s var(--ease-out-quint),
+    scale 0.14s ease-out,
+    box-shadow 0.3s ease;
+}
+.ai-send:hover .ai-magnet {
+  box-shadow: 0 8px 22px -6px rgb(196 240 74 / 0.6);
+}
+.ai-send:active .ai-magnet {
+  scale: 0.93;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Directional response on hover (pointer devices). */
+  @media (hover: hover) and (pointer: fine) {
+    .ai-q:hover .ai-q-body {
+      transform: translateX(4px);
+    }
+  }
+
+  /* The master clock: the terminal reads its start time to stay in sync.
+     1ms + fill: it records a start time without ticking every frame. */
+  .hero-stage {
+    animation: hero-clock 1ms linear both;
+  }
+  @keyframes hero-clock {
+    from {
+      --hero-clock: 0;
+    }
+    to {
+      --hero-clock: 1;
+    }
+  }
+
+  /* 1. The grid and ambient light emerge. */
+  .hero-grid {
+    animation: hero-fade 1.4s ease-out var(--t-grid) both;
+  }
+  .hero-glow {
+    animation: hero-fade 2s ease-out calc(var(--t-grid) + 200ms) both;
+  }
+  @keyframes hero-fade {
+    from {
+      opacity: 0;
+    }
+  }
+
+  /* 2. The signal indicator activates. */
+  .hero-chip {
+    animation: hero-chip 0.8s var(--ease-out-quint) var(--t-signal) both;
+  }
+  @keyframes hero-chip {
+    from {
+      opacity: 0;
+      transform: translate3d(-8px, 0, 0);
+    }
+  }
+  .hero-signal {
+    animation:
+      hero-dot-on 0.5s var(--ease-out-expo) calc(var(--t-signal) + 140ms) both,
+      pulse-dot 2.4s ease-in-out calc(var(--t-signal) + 640ms) 2;
+  }
+  @keyframes hero-dot-on {
+    from {
+      opacity: 0;
+      transform: scale(0.3);
+    }
+  }
+
+  /* 3. The name rises (.word, timed from the page); the period lands last. */
+  .hero-period {
+    display: inline-block;
+    transform-origin: 50% 85%;
+    animation: hero-period 0.55s var(--ease-out-expo) var(--t-period) both;
+  }
+  @keyframes hero-period {
+    from {
+      opacity: 0;
+      transform: scale(0.25);
+    }
+  }
+
+  /* 4-5. The portrait settles with depth while the scan draws the veil back.
+     The photo is painted underneath from the start (no LCP delay). */
+  .hero-portrait-in {
+    animation: hero-depth 1.5s var(--ease-out-expo) var(--t-portrait) both;
+  }
+  @keyframes hero-depth {
+    from {
+      transform: translate3d(0, 22px, 0) scale(0.975);
+    }
+  }
+  .hero-veil {
+    animation: hero-veil var(--t-scanDur) var(--ease-in-out-scan) var(--t-scan) both;
+  }
+  /* Transform, not clip-path: composited, so a busy main thread during
+     hydration can never stall the scan. The frame clips the veil as it leaves. */
+  @keyframes hero-veil {
+    from {
+      opacity: 0.94;
+      transform: none;
+    }
+    to {
+      opacity: 0.94;
+      transform: translate3d(0, 100%, 0);
+    }
+  }
+  .hero-scan {
+    animation: hero-scan var(--t-scanDur) var(--ease-in-out-scan) var(--t-scan) both;
+  }
+  @keyframes hero-scan {
+    from {
+      opacity: 1;
+      transform: translate3d(0, -100%, 0);
+    }
+    86% {
+      opacity: 1;
+    }
+    to {
+      opacity: 0;
+      transform: none;
+    }
+  }
+  .hud-corner {
+    animation: hero-corner 0.55s var(--ease-out-expo) calc(var(--t-corners) + var(--i) * var(--t-cornerStep)) both;
+  }
+  @keyframes hero-corner {
+    from {
+      opacity: 0;
+      transform: translate3d(var(--cx), var(--cy), 0);
+    }
+  }
+  .hero-tag {
+    animation: hero-chip 0.7s var(--ease-out-quint) var(--t-tag) both;
+  }
+
+  /* 6. The terminal powers on: a hairline expands, then the panel opens. */
+  .ai-power {
+    animation: ai-power 0.78s var(--t-power) backwards;
+  }
+  @keyframes ai-power {
+    0% {
+      clip-path: inset(calc(50% - 0.5px) 50% calc(50% - 0.5px) 50% round 1px);
+      animation-timing-function: var(--ease-out-quint);
+    }
+    26% {
+      clip-path: inset(calc(50% - 0.5px) 0 calc(50% - 0.5px) 0 round 1px);
+      animation-timing-function: var(--ease-out-expo);
+    }
+    100% {
+      clip-path: inset(0 0 0 0 round 1.35rem);
+    }
+  }
+  .ai-power-line {
+    animation: ai-power-line 0.95s var(--ease-out-quint) var(--t-power) both;
+  }
+  @keyframes ai-power-line {
+    0% {
+      opacity: 1;
+      transform: scaleX(0);
+    }
+    22% {
+      opacity: 1;
+      transform: scaleX(1);
+    }
+    100% {
+      opacity: 0;
+      transform: scaleX(1);
+    }
+  }
+  .ai-shadow {
+    animation: hero-fade 0.9s ease-out calc(var(--t-power) + 260ms) both;
+  }
+
+  /* 7. Status boots; the meter fills while acquiring, then the lock pulse runs. */
+  .ai-status > p,
+  .ai-status > button {
+    animation: hero-fade 0.45s ease-out var(--t-status) both;
+  }
+  .ai-entry-dot {
+    animation:
+      hero-dot-on 0.45s var(--ease-out-expo) var(--t-status) both,
+      pulse-dot 2.4s ease-in-out var(--t-lock) 3;
+  }
+  .ai-meter > span {
+    animation: ai-meter-fill 0.2s ease-out calc(var(--t-status) + 160ms + var(--i) * 140ms) both;
+  }
+  @keyframes ai-meter-fill {
+    from {
+      opacity: 0.18;
+      transform: scaleY(0.4);
+    }
+  }
+  .ai-divider-pulse {
+    animation: ai-pulse-run 1s var(--ease-out-quint) var(--t-lock) both;
+  }
+  @keyframes ai-pulse-run {
+    from {
+      opacity: 1;
+      transform: translateX(-100%);
+    }
+    to {
+      opacity: 0;
+      transform: translateX(100%);
+    }
+  }
+  .ai-ambient {
+    animation: hero-fade 1.4s ease-out var(--t-lock) both;
+  }
+  .ai-status-text {
+    animation: ai-status-in 0.28s var(--ease-out-quint) both;
+  }
+  @keyframes ai-status-in {
+    from {
+      opacity: 0;
+      transform: translate3d(0, 3px, 0);
+    }
+  }
+
+  /* 8. The headline rises; the topic word is typed (component). */
+  .ai-headline {
+    animation: rise 0.9s var(--ease-out-expo) var(--t-headline) both;
+  }
+  /* The caret switches on with the headline, not before. */
+  .ai-caret-on {
+    animation: hero-fade 0.2s ease-out calc(var(--t-headline) + 280ms) both;
+  }
+  .ai-caret-live {
+    animation: ai-caret 0.9s steps(1, end) infinite;
+  }
+  .ai-caret-rest {
+    animation: ai-caret 1.05s steps(1, end) 3;
+  }
+  @keyframes ai-caret {
+    50% {
+      opacity: 0;
+    }
+  }
+
+  /* 9. Questions arrive one by one, each with its rule drawn in. */
+  .ai-row {
+    animation: ai-row 0.6s var(--ease-out-quint) calc(var(--t-rows) + var(--i) * var(--t-rowStep)) both;
+  }
+  @keyframes ai-row {
+    from {
+      opacity: 0;
+      transform: translate3d(-10px, 0, 0);
+    }
+  }
+  .ai-row-rule {
+    animation: ai-rule 0.7s var(--ease-out-quint) calc(var(--t-rows) + var(--i) * var(--t-rowStep) + 60ms) both;
+  }
+  @keyframes ai-rule {
+    from {
+      transform: scaleX(0);
+    }
+  }
+
+  /* 10. The input arrives and its prompt caret activates. */
+  .ai-input-in {
+    animation: ai-input-in 0.6s var(--ease-out-quint) var(--t-input) both;
+  }
+  @keyframes ai-input-in {
+    from {
+      opacity: 0;
+      transform: translate3d(0, 8px, 0);
+    }
+  }
+  .ai-prompt {
+    animation: ai-prompt 0.8s steps(1, end) var(--t-prompt) both;
+  }
+  @keyframes ai-prompt {
+    0% {
+      opacity: 0.2;
+    }
+    25% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.2;
+    }
+    75%,
+    100% {
+      opacity: 1;
+    }
+  }
+
+  /* Transmit: the chosen row fills along the signal path and its arrow launches. */
+  .ai-q[data-firing] .ai-q-fill {
+    animation: ai-fire 0.42s var(--ease-out-quint) both;
+  }
+  @keyframes ai-fire {
+    from {
+      transform: scaleX(0);
+    }
+  }
+  .ai-q[data-firing] .ai-q-arrow {
+    animation: ai-launch 0.4s var(--ease-out-quint) both;
+  }
+  @keyframes ai-launch {
+    50% {
+      opacity: 0;
+      transform: translateX(10px);
+    }
+    51% {
+      transform: translateX(-8px);
+    }
+  }
+}
+
+/* Hero primary CTA: the site's chartreuse action, with a lift on hover and a
+   firm press. Shares the RAK3XH AI accent. */
+.hero-cta {
+  transition:
+    transform 0.22s var(--ease-out-quint),
+    background-color 0.2s ease,
+    box-shadow 0.25s ease;
+}
+.hero-cta:hover {
+  background: #cff56b;
+  transform: translateY(-1px);
+  box-shadow: 0 10px 28px -8px rgb(196 240 74 / 0.55);
+}
+.hero-cta:active {
+  transform: translateY(0) scale(0.98);
+  box-shadow: 0 2px 10px -4px rgb(196 240 74 / 0.5);
+  transition-duration: 0.08s;
+}
+.hero-cta:focus-visible {
+  outline: 2px solid var(--fg);
+  outline-offset: 3px;
 }

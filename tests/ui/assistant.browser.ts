@@ -46,7 +46,13 @@ const LINKS = {
   win32: { id: "project:win32-applications", label: "Win32 Apps", href: "/work/win32-applications" },
 };
 
-async function setup(opts: { replies: Reply[]; viewport?: { width: number; height: number }; reducedMotion?: "reduce" | "no-preference"; colorScheme?: "light" | "dark" }) {
+async function setup(opts: {
+  replies: Reply[];
+  viewport?: { width: number; height: number };
+  reducedMotion?: "reduce" | "no-preference";
+  colorScheme?: "light" | "dark";
+  path?: string;
+}) {
   const context: BrowserContext = await browser.newContext({
     viewport: opts.viewport ?? { width: 1440, height: 900 },
     reducedMotion: opts.reducedMotion ?? "no-preference",
@@ -64,26 +70,36 @@ async function setup(opts: { replies: Reply[]; viewport?: { width: number; heigh
     if (reply.delayMs) await new Promise((r) => setTimeout(r, reply.delayMs));
     await route.fulfill({ status: reply.status ?? 200, contentType: "application/json", body: JSON.stringify(reply.body) });
   });
-  await page.goto(BASE + "/", { waitUntil: "networkidle" });
+  await page.goto(BASE + (opts.path ?? "/"), { waitUntil: "networkidle" });
   return { context, page, requests, errors };
 }
 
-const launcher = (page: Page) => page.getByRole("button", { name: /ASK RAK3XH AI/ });
+/** Floating launcher (bottom right). On the home page it steps aside while the hero console is on screen. */
+const launcher = (page: Page) => page.locator("button.ai-launcher");
+/** Hero terminal: the home page's main entry point. */
+const heroOpen = (page: Page) => page.getByRole("button", { name: "Open RAK3XH AI", exact: true });
+const heroInput = (page: Page) => page.locator("#hero-ai-input");
+const heroConsole = (page: Page) => page.locator("[data-ai-entry]");
 const dialog = (page: Page) => page.locator("dialog#rak3xh-ai-dialog");
 /** The visible transcript (the screen-reader live region repeats answer text, so assertions target this). */
 const transcript = (page: Page) => dialog(page).locator("ol[aria-label='Conversation']");
 
 async function openAssistant(page: Page) {
-  await launcher(page).click();
+  await heroOpen(page).click();
   await dialog(page).waitFor({ state: "visible" });
   await page.waitForTimeout(150);
 }
 
-test("launcher: visible, labelled, dialog code not loaded until used", async () => {
+test("hero console: in the first viewport, labelled, floating launcher steps aside, dialog lazy-loaded", async () => {
   const { context, page, errors } = await setup({ replies: [] });
-  await launcher(page).waitFor();
-  assert.equal(await launcher(page).getAttribute("aria-haspopup"), "dialog");
-  assert.equal(await launcher(page).getAttribute("aria-expanded"), "false");
+  await heroOpen(page).waitFor();
+  const box = await heroConsole(page).boundingBox();
+  assert.ok(box && box.y + box.height <= 900, `terminal within the first viewport: ${JSON.stringify(box)}`);
+  assert.equal(await heroOpen(page).getAttribute("aria-haspopup"), "dialog");
+  assert.equal(await page.getByRole("heading", { name: "Ask RAK3XH AI about my work" }).count(), 1);
+  assert.equal(await page.getByRole("list", { name: "Suggested questions" }).getByRole("button").count(), 3);
+  assert.equal(await launcher(page).getAttribute("inert"), "", "floating launcher is inert while the console is visible");
+  assert.equal(await launcher(page).evaluate((el) => getComputedStyle(el).opacity), "0");
   assert.equal(await page.locator("dialog#rak3xh-ai-dialog").count(), 0, "dialog is lazy-loaded");
   await openAssistant(page);
   assert.equal(await dialog(page).evaluate((d: HTMLDialogElement) => d.open), true);
@@ -173,7 +189,62 @@ test("error states: resting (no retry), rate limited, offline, retryable failure
   await context.close();
 });
 
-test("Escape closes and focus returns to the launcher; focus stays trapped while open", async () => {
+test("floating launcher appears after scrolling past the hero, and on other pages", async () => {
+  const { context, page } = await setup({ replies: [] });
+  await page.evaluate(() => window.scrollTo(0, 1600));
+  await page.waitForTimeout(700);
+  assert.equal(await launcher(page).getAttribute("inert"), null);
+  assert.equal(await launcher(page).evaluate((el) => getComputedStyle(el).opacity), "1");
+  assert.equal(await launcher(page).getAttribute("aria-expanded"), "false");
+  await launcher(page).click();
+  await dialog(page).waitFor({ state: "visible" });
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(200);
+  assert.equal(await page.evaluate(() => document.activeElement?.classList.contains("ai-launcher")), true, "focus restored to launcher");
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.waitForTimeout(700);
+  assert.equal(await launcher(page).getAttribute("inert"), "", "hidden again when the console is back on screen");
+  await context.close();
+
+  const other = await setup({ replies: [], path: "/work/discord-bot" });
+  await other.page.waitForTimeout(1_500);
+  assert.equal(await other.page.locator("[data-ai-entry]").count(), 0);
+  assert.equal(await launcher(other.page).getAttribute("inert"), null);
+  assert.equal(await launcher(other.page).evaluate((el) => getComputedStyle(el).opacity), "1");
+  await other.context.close();
+});
+
+test("quick prompts in the hero open the dialog and ask straight away", async () => {
+  const { context, page, requests } = await setup({ replies: [ok("He works mostly in C++ on Windows.", [], "faq")] });
+  await page.getByRole("button", { name: "Ask RAK3XH AI: Tell me about his C++ experience." }).click();
+  await transcript(page).getByText("He works mostly in C++ on Windows.").waitFor();
+  assert.deepEqual(requests, [{ suggestion: "cpp" }], "exactly one request, the approved suggestion");
+  assert.match(await transcript(page).innerText(), /\/\/ YOU\s+Tell me about his C\+\+ experience\./);
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(200);
+  assert.match((await page.evaluate(() => document.activeElement?.getAttribute("aria-label"))) ?? "", /C\+\+ experience/, "focus returns to the chip");
+  await context.close();
+});
+
+test("a question typed in the hero terminal opens the dialog and is asked there", async () => {
+  const { context, page, requests } = await setup({ replies: [ok("Mostly Windows desktop software.")] });
+  await heroInput(page).fill("  What   does he build?  ");
+  await heroInput(page).press("Enter");
+  await transcript(page).getByText("Mostly Windows desktop software.").waitFor();
+  assert.deepEqual(requests, [{ question: "What does he build?" }], "normalised exactly like the dialog's own field");
+  assert.match(await transcript(page).innerText(), /\/\/ YOU\s+What does he build\?/);
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(200);
+  assert.equal(await heroInput(page).inputValue(), "", "hero field cleared after sending");
+  // An empty submit just opens the dialog without sending anything.
+  await heroInput(page).press("Enter");
+  await dialog(page).waitFor({ state: "visible" });
+  await page.waitForTimeout(300);
+  assert.equal(requests.length, 1);
+  await context.close();
+});
+
+test("Escape closes and focus returns to the opener; focus stays trapped while open", async () => {
   const { context, page } = await setup({ replies: [] });
   await openAssistant(page);
   for (let i = 0; i < 15; i++) {
@@ -184,7 +255,7 @@ test("Escape closes and focus returns to the launcher; focus stays trapped while
   await page.keyboard.press("Escape");
   await page.waitForTimeout(200);
   assert.equal(await dialog(page).evaluate((d: HTMLDialogElement) => d.open), false);
-  assert.equal(await page.evaluate(() => document.activeElement?.getAttribute("aria-haspopup")), "dialog", "focus restored to launcher");
+  assert.equal(await page.evaluate(() => document.activeElement?.getAttribute("aria-label")), "Open RAK3XH AI", "focus restored to the opener");
   // Keyboard shortcut reopens.
   await page.keyboard.press("Control+k");
   await page.waitForTimeout(200);
@@ -258,10 +329,15 @@ test("reduced motion: no running animations, answer visible immediately", async 
   await context.close();
 });
 
-test("mobile: full-height panel, no horizontal overflow, launcher fits", async () => {
+test("mobile: console in the first viewport, no horizontal overflow, full-height panel", async () => {
   const { context, page, errors } = await setup({ replies: [ok("Mobile answer.")], viewport: { width: 390, height: 844 } });
-  const box = await launcher(page).boundingBox();
-  assert.ok(box && box.x >= 0 && box.x + box.width <= 390, "launcher fits the viewport");
+  const box = await heroConsole(page).boundingBox();
+  assert.ok(box && box.x >= 0 && box.x + box.width <= 390 && box.y + box.height <= 844, `console fits the first viewport: ${JSON.stringify(box)}`);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, "no horizontal overflow");
+  const name = await page.locator("#hero-title").boundingBox();
+  assert.ok(name && name.x + name.width <= 390, "name not clipped");
+  const photo = await page.locator("figure").first().boundingBox();
+  assert.ok(photo && photo.y + photo.height <= 844 && photo.x >= 0 && photo.x + photo.width <= 390, "portrait in the first viewport");
   await openAssistant(page);
   const panel = await dialog(page).locator(".ai-panel").boundingBox();
   assert.ok(panel && Math.round(panel.width) === 390 && Math.round(panel.height) === 844, JSON.stringify(panel));
@@ -270,6 +346,16 @@ test("mobile: full-height panel, no horizontal overflow, launcher fits", async (
   await dialog(page).locator("#rak3xh-ai-input").press("Enter");
   await transcript(page).getByText("Mobile answer.").waitFor();
   assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("small phone (360x740): terminal headline and first question are in the first viewport", async () => {
+  const { context, page } = await setup({ replies: [], viewport: { width: 360, height: 740 } });
+  const heading = await page.getByRole("heading", { name: "Ask RAK3XH AI about my work" }).boundingBox();
+  const first = await page.getByRole("button", { name: "Ask RAK3XH AI: What does Rakesh build?" }).boundingBox();
+  assert.ok(heading && heading.y + heading.height <= 740, JSON.stringify(heading));
+  assert.ok(first && first.y + first.height <= 740, JSON.stringify(first));
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
   await context.close();
 });
 

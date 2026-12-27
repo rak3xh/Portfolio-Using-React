@@ -1,6 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import portrait from "@/assets/profile-portrait.jpg";
+import { HeroAssistant } from "@/components/ai/hero-assistant";
+import { PortraitSignal } from "@/components/hero/portrait-signal";
 import { ContactForm } from "@/components/contact-form";
 import { CopyEmail } from "@/components/copy-email";
 import { ArrowRight, DownloadIcon, GitHubIcon, LinkedInIcon } from "@/components/icons";
@@ -9,6 +11,7 @@ import { ProjectShowcase } from "@/components/project-showcase";
 import { SectionHeading } from "@/components/section-heading";
 import { projects } from "@/content/projects";
 import { coreStack, impact, site } from "@/content/site";
+import { HERO_T, heroTimelineStyle } from "@/lib/motion/hero-timeline";
 
 const strengths = [
   {
@@ -55,6 +58,7 @@ const personJsonLd = {
 const d = (ms: number) => ({ ["--d" as string]: ms });
 
 export default function HomePage() {
+  const ai = process.env.AI_ENABLED === "true";
   return (
     <>
       <script
@@ -65,45 +69,101 @@ export default function HomePage() {
       />
 
       {/* ------------------------------------------------------------ Hero */}
-      <section aria-labelledby="hero-title" className="relative isolate overflow-hidden">
-        <div aria-hidden="true" className="grid-bg absolute inset-0 -z-10" />
+      {/*
+        "Transmission": identity on the left; on the right the portrait is the
+        signal source and the RAK3XH AI terminal docks onto its lower edge, so
+        the person and the assistant read as one layered object. On small
+        screens: identity, then portrait + terminal, then the details.
+      */}
+      <section aria-labelledby="hero-title" data-hero-stage className="hero-stage relative isolate overflow-hidden" style={heroTimelineStyle()}>
+        <div aria-hidden="true" className="hero-grid grid-bg absolute inset-0 -z-10" />
         <div
           aria-hidden="true"
-          className="absolute -top-40 right-[-10%] -z-10 h-[34rem] w-[34rem] rounded-full bg-[radial-gradient(circle,var(--glow),transparent_65%)] blur-2xl"
+          className="hero-glow absolute top-[18%] right-[-8%] -z-10 h-[36rem] w-[36rem] rounded-full bg-[radial-gradient(circle,var(--glow),transparent_62%)] blur-2xl lg:top-[-6%]"
         />
 
-        <div className="shell grid gap-12 pt-12 pb-16 md:pt-16 lg:grid-cols-12 lg:gap-10 lg:pt-20 lg:pb-24">
-          <div className="flex flex-col lg:col-span-7 lg:pt-6">
-            <p className="fade-up chip w-fit bg-surface" style={d(0)}>
-              <span aria-hidden="true" className="pulse-dot h-2 w-2 rounded-full bg-accent-fill" />
+        <div className="shell grid grid-cols-1 gap-y-7 pt-7 pb-14 sm:pt-10 lg:grid-cols-12 lg:grid-rows-[auto_1fr] lg:gap-x-10 lg:gap-y-0 lg:pt-12 lg:pb-16">
+          {/* Identity */}
+          <div className="min-w-0 lg:col-span-6 lg:row-start-1">
+            <p className="hero-chip chip w-fit bg-surface">
+              <span aria-hidden="true" className="hero-signal pulse-dot h-2 w-2 rounded-full bg-accent-fill" />
               {site.role} · {site.location}
             </p>
 
-            <h1 id="hero-title" className="display mt-7 text-[clamp(3.6rem,9vw,7.75rem)] leading-[0.9]">
+            <h1 id="hero-title" className="display mt-5 text-[clamp(3rem,7vw,6.5rem)] leading-[0.9] lg:mt-7">
               <span className="word">
-                <span style={d(120)}>Rakesh</span>
+                <span style={d(HERO_T.name)}>Rakesh</span>
               </span>{" "}
               <span className="word">
-                <span style={d(210)}>
-                  Mondal<span className="text-accent">.</span>
+                <span style={d(HERO_T.name + HERO_T.nameStep)}>
+                  Mondal<span className="hero-period text-accent">.</span>
                 </span>
               </span>
             </h1>
 
             <p
-              className="fade-up mt-6 font-display text-[clamp(1.45rem,2.5vw,2.1rem)] leading-[1.15] font-semibold tracking-[-0.025em] text-fg-2"
-              style={d(380)}
+              className="fade-up mt-4 max-w-[34rem] font-display text-[clamp(1.2rem,1.9vw,1.7rem)] leading-[1.15] font-semibold tracking-[-0.025em] text-fg-2 lg:mt-5"
+              style={d(HERO_T.role)}
             >
               Software Engineer working in <span className="text-fg">C++</span>, <span className="text-fg">C#</span>{" "}
               and <span className="text-fg">.NET</span>.
             </p>
+          </div>
 
-            <p className="fade-up mt-5 max-w-xl text-[1.08rem] leading-relaxed text-fg-2" style={d(470)}>
+          {/* Portrait (signal source) + RAK3XH AI terminal */}
+          <div className="relative min-w-0 lg:col-span-6 lg:col-start-7 lg:row-span-2 lg:row-start-1 lg:pt-1">
+            <figure className={ai ? "relative flex justify-end" : "relative mx-auto w-full max-w-md lg:flex lg:max-w-none lg:justify-end"}>
+              {/* Outer: entrance (depth) and size. Inner: the frame, which leans towards the pointer. */}
+              <div
+                className={`hero-portrait-in relative lg:aspect-[4/5] lg:h-[clamp(21rem,calc(100svh-19.5rem),33rem)] lg:w-auto ${
+                  ai ? "aspect-[4/5] w-[74%] sm:w-[52%] md:h-[26rem] md:w-auto" : "aspect-[4/5] w-full"
+                }`}
+              >
+                <PortraitSignal className="absolute inset-0 overflow-hidden rounded-[1.25rem] border border-line bg-surface-2 shadow-float">
+                <Image
+                  src={portrait}
+                  alt="Portrait of Rakesh Mondal in a grey blazer and light blue shirt, smiling."
+                  fill
+                  preload
+                  fetchPriority="high"
+                  placeholder="blur"
+                  sizes="(max-width: 1024px) 92vw, 30vw"
+                  className={`hero-photo ${ai ? "object-cover object-[50%_30%] md:object-center" : "object-cover"}`}
+                />
+                <span aria-hidden="true" className="hero-veil" />
+                <span aria-hidden="true" className="hero-scan" />
+                <span aria-hidden="true" className="absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-black/45 to-transparent" />
+                <span
+                  aria-hidden="true"
+                  className="hero-tag absolute top-[11px] left-8 font-mono text-[0.62rem] leading-none tracking-[0.14em] text-white/85"
+                >
+                  RAK3XH <span className="text-[#c4f04a]">×</span> RAKESH MONDAL
+                </span>
+                <span aria-hidden="true" className="hud-corner hud-tl" style={{ ["--i" as string]: 0 }} />
+                <span aria-hidden="true" className="hud-corner hud-tr" style={{ ["--i" as string]: 1 }} />
+                <span aria-hidden="true" className="hud-corner hud-br" style={{ ["--i" as string]: 2 }} />
+                <span aria-hidden="true" className="hud-corner hud-bl" style={{ ["--i" as string]: 3 }} />
+                </PortraitSignal>
+              </div>
+              <figcaption className="sr-only">Rakesh Mondal, Software Engineer in Bengaluru.</figcaption>
+            </figure>
+
+            {/* RAK3XH AI: the hero's focal point (only where the assistant is switched on). */}
+            {ai ? (
+              <div className="relative z-10 mr-4 -mt-36 sm:mr-24 sm:-mt-44 md:mx-0 md:-mt-48 md:w-[min(32rem,100%)] lg:-mt-40 lg:-ml-6 lg:w-[min(31.5rem,100%)]">
+                <HeroAssistant />
+              </div>
+            ) : null}
+          </div>
+
+          {/* Details */}
+          <div className="flex min-w-0 flex-col lg:col-span-6 lg:row-start-2 lg:pt-5">
+            <p className="fade-up max-w-xl text-[1.04rem] leading-relaxed text-fg-2" style={d(HERO_T.details)}>
               {site.intro}
             </p>
 
-            <div className="fade-up mt-8 flex flex-wrap gap-3" style={d(560)}>
-              <Link href="#work" className="btn btn-primary">
+            <div className="fade-up mt-6 flex flex-wrap gap-3" style={d(HERO_T.details + HERO_T.detailsStep)}>
+              <Link href="#work" className="btn btn-primary hero-cta">
                 View selected work <ArrowRight className="arrow" />
               </Link>
               <a href={site.links.github} className="btn">
@@ -114,7 +174,7 @@ export default function HomePage() {
               </Link>
             </div>
 
-            <div className="fade-up mt-10 lg:mt-auto lg:pt-12" style={d(660)}>
+            <div className="fade-up mt-8 lg:mt-10" style={d(HERO_T.details + 2 * HERO_T.detailsStep)}>
               <p className="label">{"// core stack"}</p>
               <ul className="mt-3 flex flex-wrap gap-1.5" aria-label="Core technologies">
                 {coreStack.map((t) => (
@@ -125,38 +185,6 @@ export default function HomePage() {
               </ul>
             </div>
           </div>
-
-          <figure className="relative mx-auto w-full max-w-md lg:col-span-5 lg:max-w-none">
-            <div className="portrait-in overflow-hidden rounded-[1.25rem] border border-line bg-surface-2 shadow-float">
-              <Image
-                src={portrait}
-                alt="Portrait of Rakesh Mondal in a grey blazer and light blue shirt, smiling."
-                preload
-                fetchPriority="high"
-                placeholder="blur"
-                sizes="(max-width: 1024px) 92vw, 36vw"
-                className="aspect-[4/5] h-auto w-full object-cover"
-              />
-            </div>
-            <figcaption
-              className="fade-up card relative mx-4 -mt-16 p-4 font-mono text-[0.78rem] shadow-float sm:mx-8 lg:absolute lg:bottom-8 lg:-left-10 lg:mx-0 lg:mt-0 lg:w-[19rem]"
-              style={d(820)}
-            >
-              <span className="sr-only">Profile summary: </span>
-              <dl className="grid grid-cols-[4.5rem_1fr] gap-y-2">
-                <dt className="text-muted">role</dt>
-                <dd>{site.role}</dd>
-                <dt className="text-muted">core</dt>
-                <dd>C++ · C# · .NET · MFC</dd>
-                <dt className="text-muted">focus</dt>
-                <dd>Windows apps · automation</dd>
-                <dt className="text-muted">since</dt>
-                <dd>
-                  2024 <span className="text-accent">●</span> <span className="text-fg-2">active</span>
-                </dd>
-              </dl>
-            </figcaption>
-          </figure>
         </div>
       </section>
 
