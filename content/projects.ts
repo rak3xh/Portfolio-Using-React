@@ -1,7 +1,16 @@
 import type { StaticImageData } from "next/image";
-import or2sHome from "@/assets/work/or2s-home-device.png";
-import or2sTrainList from "@/assets/work/or2s-train-list.png";
-import or2sPayment from "@/assets/work/or2s-payment.png";
+import or2sAdminLogin from "@/assets/work/or2s-admin-login.webp";
+import or2sAdminTimetable from "@/assets/work/or2s-admin-timetable.webp";
+import or2sAdminTrains from "@/assets/work/or2s-admin-trains.webp";
+import or2sConnectingJourney from "@/assets/work/or2s-connecting-journey.webp";
+import or2sCover from "@/assets/work/or2s-cover-laptop.webp";
+import or2sLogin from "@/assets/work/or2s-login.webp";
+import or2sMobile from "@/assets/work/or2s-mobile-strip.webp";
+import or2sPassengerDetails from "@/assets/work/or2s-passenger-details.webp";
+import or2sRegister from "@/assets/work/or2s-register.webp";
+import or2sSearchResults from "@/assets/work/or2s-search-results.webp";
+import or2sSeatSelection from "@/assets/work/or2s-seat-selection.webp";
+import or2sTrainSearch from "@/assets/work/or2s-train-search.webp";
 import discordUd from "@/assets/work/discord-ud-command.png";
 
 /**
@@ -33,6 +42,14 @@ export type Project = {
   kind: string;
   stack: string[];
   repo: string;
+  /** Live deployment, shown as the primary action when present. */
+  demo?: string;
+  /** Page title for search and sharing, when it should differ from the display title. */
+  metaTitle?: string;
+  /** Grouped view of the stack for the case study (the flat list still feeds metadata). */
+  stackGroups?: { label: string; items: string[] }[];
+  /** Links listed under "Screenshots & source". */
+  sourceLinks?: { label: string; href: string }[];
   /** Primary language/runtime, shown prominently in the showcase. */
   badge: string;
   cover: { kind: CoverKind; image?: StaticImageData; alt: string; frame?: "window" };
@@ -52,130 +69,281 @@ export const projects: Project[] = [
     index: "01",
     title: "Online Railway Reservation System",
     shortTitle: "OR2S",
-    tagline: "A two-portal booking system: passengers search, book and pay; administrators run the network.",
+    metaTitle: "OR2S: Online Railway Reservation System",
+    tagline:
+      "A railway reservation system you can try: search trains, find connecting journeys, choose exact seats, simulate a payment and run it all from an admin portal.",
     summary:
-      "Full-stack PHP and MySQL application covering the whole reservation flow, from station search to ticket, with a separate admin portal for trains, stations and timetables.",
-    year: "2023",
+      "Full-stack PHP and MySQL railway reservation system with passenger and admin portals, seat-level booking, simulated payments and breadth-first route search, live on Railway.",
+    year: "2023 – 2026",
     kind: "Full-stack web application",
-    stack: ["PHP", "MySQL", "JavaScript", "jQuery", "HTML & CSS", "XAMPP", "reCAPTCHA", "Web Speech API"],
+    stack: ["PHP", "MySQL", "JavaScript", "HTML & CSS", "Apache", "Docker", "Railway", "GitHub Actions"],
+    stackGroups: [
+      { label: "Frontend", items: ["HTML", "CSS", "JavaScript (one file, no libraries)", "Web Speech API"] },
+      { label: "Backend", items: ["PHP 8.4", "mysqli prepared statements", "bcrypt", "CSRF tokens", "Server-side QR codes"] },
+      { label: "Database", items: ["MySQL 8.4 and 9", "InnoDB", "7 numbered migrations", "SHA-256 checksums"] },
+      { label: "Infrastructure and deployment", items: ["Docker", "Apache", "Railway", "Pre-deploy migrations", "Health check", "GitHub Actions"] },
+      { label: "Algorithms", items: ["Breadth-first search (fewest changes)", "Seat suggestion by berth preference"] },
+    ],
     repo: "https://github.com/rak3xh/or2s-project",
+    demo: "https://or2s-project-production.up.railway.app",
     badge: "PHP · MySQL",
     cover: {
       kind: "image",
-      image: or2sHome,
-      alt: "OR2S home page with the Find Train panel, shown in a laptop frame.",
+      image: or2sCover,
+      alt: "The live OR2S home page, “Where would you like to go?”, with the journey search form, shown in a laptop frame.",
     },
     facts: [
-      { label: "PHP source files", value: "59" },
-      { label: "Database tables", value: "10" },
+      { label: "Database tables", value: "20" },
+      { label: "Automated tests", value: "97" },
       { label: "Portals", value: "Passenger + Admin" },
     ],
     overview: [
-      "OR2S models the complete reservation journey of a railway booking service. Passengers register, search for trains between two stations, book tickets for several travellers at once, pay through a checkout flow, cancel tickets and check their PNR status.",
-      "A separate admin portal manages the data the passenger side depends on: trains, stations, divisions, classes, seats, berths and the timetable.",
+      "OR2S is a complete railway reservation demonstration. Passengers search trains by station and date, see fares and free seats in every class, book for up to six travellers, choose exact seats on a coach map, complete a simulated payment and receive a ticket with a PNR and a QR code. They can review their bookings, look up a PNR and cancel with a simulated refund.",
+      "A separate admin portal runs the network behind it: a dashboard of bookings, popular routes and busiest trains; management of trains, classes, fares, stations, timetables and stops; booking search; user accounts; contact messages; and an audit log of every change.",
+      "It began as a student project in 2023 and was rebuilt in 2026 in plain PHP and MySQL around correct bookings, security and automated tests. It runs live on Railway with fictional demonstration data, 65 trains across 373 stations, a one-click demo account for passengers and a view-only tour of the admin portal. No real trains, tickets or money are involved.",
     ],
     problem: [
-      "A search page alone is easy. The goal here was to build the whole system around it, so the data model, authentication, booking rules and admin operations had to work together.",
-      "It also had to be easy to run: anyone cloning the repository should be able to bring it up locally with a single database import.",
+      "A search page on its own is easy. A reservation system has to keep many related records in agreement: stations, trains, their stops and running days, classes, fares, coaches and individual seats on one side; users, bookings, passengers, payments and seat reservations on the other.",
+      "The interesting cases are the hard ones: two people paying for the same seat at the same moment, a payment that fails half-way, a journey with no direct train, and an administrator editing a train that already has tickets sold. Passengers and administrators also need separate access, and an admin demonstration must show everything without being able to change anything.",
+      "It also had to deploy reliably: build the database from nothing, upgrade it on every release and run as a single container.",
     ],
     implementation: [
       {
-        title: "Relational data model",
-        body: "Ten MySQL tables (trains, stops, timetable, train_class, train_quota, train_seats, booking, users, division and admin_profile) are shipped as one SQL dump, so the whole system can be restored in one step through phpMyAdmin.",
+        title: "PHP backend without a framework",
+        body: "Plain PHP 8.4 with mysqli. Shared code in app/ covers accounts, sessions, route search, bookings, admin changes and layout, and public/ is the only folder Apache serves. Every query uses prepared statements, output is escaped and forms carry a CSRF token. Pages work without JavaScript; one small script adds the seat counter, voice search and confirmations. The passenger site is available in English, Hindi and Bengali.",
       },
       {
-        title: "Search and live suggestions",
-        body: "Route search matches a source and destination station pair in either direction, joining trains with their stops, classes, quotas and timetable. A small AJAX endpoint returns the first five matching trains, alphabetically, as JSON while the user types a name or number.",
+        title: "MySQL schema built by migrations",
+        body: "Seven numbered SQL migrations build the 20-table InnoDB schema from the original railway records and add the fictional demonstration data. bin/migrate.php applies the pending files in order, records a SHA-256 checksum for each and refuses to continue if an applied file has been edited. Replaced columns are kept and marked as retired rather than dropped.",
       },
       {
-        title: "Multi-passenger booking",
-        body: "The booking form adds and removes passenger rows with jQuery. Each row posts as an array field (first name, last name, date of birth, gender and berth preference), so one submission books a whole group. A review step and payment screens for card, net banking and UPI complete the flow.",
+        title: "Registration and authentication",
+        body: "Accounts use bcrypt password hashes, limited login attempts and sessions stored in MySQL. A one-click demo creates a private, temporary passenger account that is deleted after a day. Password resets use one-time links issued by an administrator, and only the link's hash is stored.",
       },
       {
-        title: "Admin portal",
-        body: "A separate authenticated area with a dashboard and management views for trains, stations, divisions, classes, seats, berths, tickets and users, plus forms to add and edit trains and to add, update and delete timetable entries.",
+        title: "Train search and connecting journeys",
+        body: "Search by station pair and date lists direct trains with times, fares and free seats in each class, and public schedules show every train's stops. When no direct train has a seat, a breadth-first search over the station map finds the journeys with the fewest changes, and each candidate is checked against the timetable for running days, free seats and a connection of 30 minutes to 18 hours.",
       },
       {
-        title: "Accessibility and abuse protection",
-        body: "Voice search uses the browser's Web Speech API, and the Google Translate element makes the interface multilingual. Google reCAPTCHA is embedded in the login and booking forms, and at login the token is verified on the server against the siteverify endpoint instead of being trusted from the client.",
+        title: "Booking and tickets",
+        body: "Up to six passengers, six quotas and berth preferences, with seats suggested on a coach map. The payment, booking, passengers and seat reservations are saved in one transaction, and a primary key on seat and date means MySQL refuses a second sale of the same seat. Each ticket keeps the train, stations, times and fare it was sold with, and carries a PNR and a QR code generated on the server.",
+      },
+      {
+        title: "Simulated payment",
+        body: "No payment provider is involved and no money moves. The visitor picks UPI, card or net banking and then chooses whether the payment succeeds or fails; a failed payment can be retried, and cancelling a ticket issues a simulated refund. No card number or bank detail is ever requested.",
+      },
+      {
+        title: "Admin dashboard and management",
+        body: "A dashboard of totals, bookings per day, popular routes and busiest trains; management of trains, classes, fares, stations, timetables and stops; booking search by PNR, reference, date or status; users, contact messages and an audit log. The view-only demonstration is enforced twice, by PHP and by a read-only MySQL session, and it hides personal details.",
+      },
+      {
+        title: "Docker, Apache and Railway",
+        body: "One image based on php:8.4-apache, with directory listings and status pages disabled, running as www-data on the port Railway provides. Before each release Railway runs docker/predeploy.sh, which applies the migrations; if it fails, the previous version stays live. /health.php returns 503 until the database is reachable and current, and GitHub Actions runs the test suite on MySQL 8.4 and 9 for every push.",
       },
     ],
     decisions: [
       {
-        title: "Plain PHP on XAMPP",
-        body: "No build step and no framework to install: the project runs on any machine with XAMPP, which kept setup to copying a folder and importing one SQL file.",
+        title: "Keep PHP and MySQL, rebuild properly",
+        body: "The rebuild kept the original stack rather than switching frameworks, so correctness comes from the schema, transactions and tests. It also replaced the 2023 version's MD5 password hashes and SQL built from request parameters with bcrypt and prepared statements. There is no build step and no outside service.",
       },
       {
-        title: "Server-side CAPTCHA verification",
-        body: "At login, the reCAPTCHA response is checked from PHP before credentials are even looked at, so a scripted client cannot skip the check.",
+        title: "Let the database enforce the rules",
+        body: "A primary key on seat and date, CHECK constraints on PNRs, party size, amounts and journey times, and foreign keys between bookings, passengers and seats mean MySQL itself refuses invalid data, even if application code has a bug.",
       },
       {
-        title: "Separate passenger and admin applications",
-        body: "The two portals have their own authentication, layouts and configuration, which keeps administrative operations out of the public surface.",
+        title: "Separate passenger and admin portals",
+        body: "The admin portal has its own login, roles and layout under its own path, so administrative operations never share the public surface. Its demonstration account is view-only in PHP and in MySQL.",
+      },
+      {
+        title: "Migrations instead of a one-off import",
+        body: "The 2023 version was set up by importing a single SQL dump. Numbered, checksummed migrations now build the same records on any empty database, run automatically before each release and never rewrite what has already been applied.",
+      },
+      {
+        title: "One Docker image on Railway",
+        body: "The image holds the whole application. Railway applies the migrations before switching traffic and waits for the health check, so a failed migration or an unready database never reaches visitors.",
+      },
+      {
+        title: "Safe demonstration data",
+        body: "Timetables, fares and seats are invented and labelled as such, demo accounts expire after a day, payments are simulated, and personal identifiers from the original data were removed. MySQL now refuses Aadhaar and PAN values altogether.",
       },
     ],
     challenges: [
       {
-        challenge: "Users often don't know the exact spelling of a station or train.",
+        challenge: "Trains, stations, stops and timetables have to stay consistent, even after an administrator edits them.",
         solution:
-          "Live suggestions match on the train name and number together, and voice input fills the search box from speech.",
+          "Migrations link trains to stations by ID with explicit departure, arrival and running-day columns and record the stops along each route. Tickets copy the train and station names, times and fare at the moment of sale, so later edits never change an issued ticket.",
       },
       {
-        challenge: "Booking for a family or group shouldn't take one form per person.",
+        challenge: "Some journeys have no direct train with a free seat.",
         solution:
-          "The form adds passenger rows dynamically and posts them as arrays, so one request carries the whole party with each person's berth preference.",
+          "A breadth-first search over a graph of stations explores every one-change journey before any two-change journey, never revisits a station and is capped in size, so the first feasible journey has the fewest changes. Journeys that leave no earlier and arrive no later than another are dropped.",
       },
       {
-        challenge: "Return journeys use the same trains in the opposite direction.",
-        solution: "The route query accepts the station pair in either order.",
+        challenge: "Two people can pay for the same seat at the same moment.",
+        solution:
+          "Finishing a payment locks its row and saves the payment, booking, passengers and seat reservations in one transaction. If the seat-and-date key is already taken, the transaction rolls back and the visitor is told the seat went to someone else.",
+      },
+      {
+        challenge: "One booking can cover a whole group, each with their own preferences.",
+        solution:
+          "Passengers are validated together against the quota rules, seats are suggested to match each berth preference, and every passenger is linked to exactly one reserved seat.",
+      },
+      {
+        challenge: "Running a PHP and MySQL application on container hosting.",
+        solution:
+          "Apache listens on the port Railway supplies, the image runs as an unprivileged user, settings come only from environment variables, and the database connection is linked to Railway's MySQL service instead of being copied.",
+      },
+      {
+        challenge: "The database has to be created and upgraded during deployment.",
+        solution:
+          "The pre-deploy step applies pending migrations and creates the admin account before a release goes live, and the health check reports the site unavailable until the database is current.",
       },
     ],
     retrospective: [
-      "Passwords are stored as MD5 hashes. Today I would use password_hash and password_verify.",
-      "Several queries build SQL by concatenating request parameters. I would move every query to prepared statements.",
-      "Route search only matches trains whose endpoints are the chosen stations. The stops table already records stop order, so a graph search over it could find intermediate stations and connecting journeys.",
+      "Route search minimises the number of changes, not travel time or distance. A weighted search such as Dijkstra's algorithm over journey times could offer the fastest connection as an alternative.",
+      "Tickets cover a train's whole route: stops along the way are shown but cannot be booked separately. Booking between intermediate stops is the next step for the stops data.",
+      "Each train in a connecting journey is its own ticket, and full trains have no waiting list. One ticket per journey and a waiting list would make the booking model complete.",
+      "The health check reports readiness, but there are no metrics or structured logs. Request timings and error tracking would make the live site easier to operate.",
+      "The Hindi and Bengali text would benefit from review by native speakers, and the admin portal and voice search are English only.",
     ],
     figures: [
       {
         kind: "image",
-        src: or2sTrainList,
-        alt: "OR2S train list showing the search controls for source, destination, date, class and quota above a results table.",
-        caption: "Train list: search by station pair, date, class and quota, with availability per train.",
+        src: or2sTrainSearch,
+        alt: "OR2S search form with Adra Junction and Kharagpur Junction chosen, a date, class and quota, and the Speak your journey button.",
+        caption: "Train search by station pair and date, with class, quota and optional voice input.",
         size: "half",
       },
       {
         kind: "image",
-        src: or2sPayment,
-        alt: "OR2S payment page with billing address and card details form.",
-        caption: "Checkout: payment type tabs for card, net banking and UPI.",
+        src: or2sSearchResults,
+        alt: "Search results for Adra Junction to Kharagpur Junction listing direct trains with departure and arrival times, fares and free seats in each class.",
+        caption: "Direct trains with times, fares and free seats per class.",
         size: "half",
       },
       {
-        kind: "code",
-        file: "User/pages/getSearch.php",
-        language: "php",
-        startLine: 10,
-        caption: "The live-suggestion endpoint: escape the input, take the top five matches and return them as JSON.",
-        code: `// Search result
-if($type == 1){
-    $searchText = mysqli_real_escape_string($con,$_POST['search']);
-
-    $sql = "SELECT id,train_num,train_name FROM trains where concat(train_name,train_num) like '%".$searchText."%' order by train_name asc limit 5";
-
-    $result = mysqli_query($con,$sql);
-
-    $search_arr = array();
-
-    while($fetch = mysqli_fetch_assoc($result)){
-        $id = $fetch['id'];
-        $num = $fetch['train_num'];
-        $name = $fetch['train_name'];
-
-        $search_arr[] = array("id" => $id, "train_num" => $num, "train_name" => $name);
-    }
-
-    echo json_encode($search_arr);`,
+        kind: "image",
+        src: or2sConnectingJourney,
+        alt: "A connecting journey of four trains with the change stations and waiting times between them, and fares and free seats for each leg.",
+        caption: "A connecting journey found by breadth-first search: four trains, three changes, with the wait at each station.",
       },
+      {
+        kind: "image",
+        src: or2sPassengerDetails,
+        alt: "Passenger details step with two fictional passengers, their ages, gender and seat preferences, beside the journey summary.",
+        caption: "Passenger details for a group booking, with a fare summary.",
+        size: "half",
+      },
+      {
+        kind: "image",
+        src: or2sSeatSelection,
+        alt: "Seat map of a sleeper coach with two seats selected and the berth types labelled.",
+        caption: "Seat selection on a coach map, pre-filled to match berth preferences.",
+        size: "half",
+      },
+      {
+        kind: "image",
+        src: or2sRegister,
+        alt: "Create account form with name, email, password and repeat password fields.",
+        caption: "Passenger registration.",
+        size: "half",
+      },
+      {
+        kind: "image",
+        src: or2sLogin,
+        alt: "Passenger login form with email and password and a Try the demo button.",
+        caption: "Passenger login, with a one-click demo account.",
+        size: "half",
+      },
+      {
+        kind: "image",
+        src: or2sAdminLogin,
+        alt: "Admin login form beside a panel offering to explore the admin portal without an account.",
+        caption: "Admin login, with the view-only demonstration.",
+        size: "half",
+      },
+      {
+        kind: "image",
+        src: or2sAdminTrains,
+        alt: "Admin trains page listing trains with routes, distance, departure, classes and status, with filters above.",
+        caption: "Admin: trains with routes, classes and status.",
+        size: "half",
+      },
+      {
+        kind: "image",
+        src: or2sAdminTimetable,
+        alt: "Admin timetable editor for one train with departure and arrival times, running days and the stops along the way.",
+        caption: "Admin: a train's timetable, running days and stops.",
+      },
+      {
+        kind: "image",
+        src: or2sMobile,
+        alt: "Four phone screenshots: the home page, the timetable in Hindi, search results and the admin dashboard.",
+        caption: "On a phone: home, the timetable in Hindi, search results and the admin dashboard.",
+      },
+      {
+        kind: "code",
+        file: "app/trains.php",
+        language: "php",
+        startLine: 226,
+        caption: "Connecting journeys: a breadth-first search that yields routes in order of their number of trains.",
+        code: `/**
+ * Breadth-first search over the station map. Yields routes in order of their number of trains, so the
+ * first route that turns out to be possible always has the fewest changes.
+ *
+ * @return Generator<list<string>> station codes from start to finish, never visiting one twice
+ */
+function routes_by_changes(array $timetable, string $from, string $to): Generator
+{
+    if ($from === $to) {
+        return;
+    }
+    $next = [];
+    foreach ($timetable as $row) {
+        $next[$row['origin']][$row['destination']] = true;
+    }
+    for ($queue = [[$from]], $read = 0; $read < count($queue) && $read < 5000; $read++) {
+        $route = $queue[$read];
+        foreach (array_keys($next[end($route)] ?? []) as $station) {
+            if ($station === $to) {
+                yield [...$route, $station];
+            } elseif (!in_array($station, $route, true) && count($route) < MOST_LEGS) {
+                $queue[] = [...$route, $station];
+            }
+        }
+    }
+}`,
+      },
+      {
+        kind: "code",
+        file: "database/migrations/004_bookings_seats.sql",
+        language: "sql",
+        startLine: 65,
+        caption: "One seat, one sale: the primary key lets MySQL refuse a second reservation of the same seat on the same date.",
+        code: `-- A seat is taken while its row is here. The primary key allows each seat once per date,
+-- even when two people book at the same moment. Cancelling deletes the row and frees the seat.
+CREATE TABLE seat_reservations (
+  train_seat_id INT NOT NULL,
+  journey_date DATE NOT NULL,
+  booking_id INT NOT NULL,
+  passenger_id INT NOT NULL,
+  PRIMARY KEY (train_seat_id, journey_date),
+  UNIQUE KEY seat_reservations_passenger (passenger_id),
+  CONSTRAINT seat_reservations_seat FOREIGN KEY (train_seat_id) REFERENCES train_seats (id),
+  CONSTRAINT seat_reservations_passenger_link FOREIGN KEY (passenger_id, booking_id)
+    REFERENCES passengers (id, booking_id) ON DELETE CASCADE
+);`,
+      },
+    ],
+    sourceLinks: [
+      { label: "Live demo", href: "https://or2s-project-production.up.railway.app" },
+      { label: "Admin portal demo", href: "https://or2s-project-production.up.railway.app/admin/login.php" },
+      { label: "Repository", href: "https://github.com/rak3xh/or2s-project" },
+      { label: "Route search (app/trains.php)", href: "https://github.com/rak3xh/or2s-project/blob/main/app/trains.php" },
+      { label: "Bookings and payments (app/bookings.php)", href: "https://github.com/rak3xh/or2s-project/blob/main/app/bookings.php" },
+      { label: "Migrations", href: "https://github.com/rak3xh/or2s-project/tree/main/database/migrations" },
+      { label: "Tests", href: "https://github.com/rak3xh/or2s-project/tree/main/tests" },
+      { label: "Railway deployment (railway.json)", href: "https://github.com/rak3xh/or2s-project/blob/main/railway.json" },
     ],
   },
   {

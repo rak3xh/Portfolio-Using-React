@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Fragment } from "react";
 import { notFound } from "next/navigation";
 import { CodeFigure } from "@/components/code-figure";
-import { ArrowRight, GitHubIcon } from "@/components/icons";
+import { ArrowRight, ArrowUpRight, GitHubIcon } from "@/components/icons";
 import { ProjectCover } from "@/components/project-cover";
 import { getProject, projects } from "@/content/projects";
 import { site } from "@/content/site";
@@ -21,7 +21,7 @@ export async function generateMetadata({ params }: PageProps<"/work/[slug]">): P
   const project = getProject(slug);
   if (!project) return {};
   return pageMetadata({
-    title: project.title,
+    title: project.metaTitle ?? project.title,
     description: project.summary,
     path: `/work/${project.slug}`,
     type: "article",
@@ -128,7 +128,12 @@ export default async function CaseStudyPage({ params }: PageProps<"/work/[slug]"
           </p>
 
           <div className="fade-up mt-8 flex flex-wrap gap-3" style={{ ["--d" as string]: 420 }}>
-            <a href={project.repo} className="btn btn-primary">
+            {project.demo ? (
+              <a href={project.demo} className="btn btn-primary">
+                Open live demo <ArrowUpRight size={15} />
+              </a>
+            ) : null}
+            <a href={project.repo} className={project.demo ? "btn" : "btn btn-primary"}>
               <GitHubIcon size={16} /> View source on GitHub
             </a>
             <Link href="/#work" className="btn btn-ghost">
@@ -216,13 +221,30 @@ export default async function CaseStudyPage({ params }: PageProps<"/work/[slug]"
           </Block>
 
           <Block id="stack" n={4} title="Technology stack">
-            <ul className="flex flex-wrap gap-2">
-              {project.stack.map((s) => (
-                <li key={s} className="chip h-8 px-3 text-[0.8rem]">
-                  {s}
-                </li>
-              ))}
-            </ul>
+            {project.stackGroups ? (
+              <div className="grid gap-x-8 gap-y-6 sm:grid-cols-2">
+                {project.stackGroups.map((g) => (
+                  <div key={g.label} data-reveal>
+                    <h3 className="label">{g.label}</h3>
+                    <ul className="mt-3 flex flex-wrap gap-2">
+                      {g.items.map((s) => (
+                        <li key={s} className="chip h-8 px-3 text-[0.8rem]">
+                          {s}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <ul className="flex flex-wrap gap-2">
+                {project.stack.map((s) => (
+                  <li key={s} className="chip h-8 px-3 text-[0.8rem]">
+                    {s}
+                  </li>
+                ))}
+              </ul>
+            )}
           </Block>
 
           <Block id="decisions" n={5} title="Engineering decisions">
@@ -276,6 +298,17 @@ export default async function CaseStudyPage({ params }: PageProps<"/work/[slug]"
                 ),
               )}
             </div>
+            {project.sourceLinks ? (
+              <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-3" aria-label="Live demo and source code">
+                {project.sourceLinks.map((l) => (
+                  <li key={l.href}>
+                    <a href={l.href} className="link inline-flex items-center gap-1 text-[0.95rem]">
+                      {l.label} <ArrowUpRight size={13} />
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
           </Block>
 
           <Block id="retrospective" n={8} title="What I'd change today">
